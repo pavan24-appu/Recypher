@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 20% 98%;
+    --foreground: 160 15% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 160 15% 10%;
+    --primary: 162 63% 26%;
+    --primary-foreground: 60 30% 98%;
+    --secondary: 40 14% 93%;
+    --secondary-foreground: 160 15% 14%;
+    --muted: 40 12% 94%;
+    --muted-foreground: 160 6% 38%;
+    --accent: 36 90% 94%;
+    --accent-foreground: 28 70% 24%;
+    --destructive: 0 70% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 28 80% 18%;
+    --success: 152 55% 36%;
+    --success-foreground: 0 0% 100%;
+    --border: 40 10% 86%;
+    --input: 40 10% 82%;
+    --ring: 162 63% 32%;
+    --radius: 0.6rem;
+    --font-sans: "Inter", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground antialiased; font-feature-settings: "tnum" 1; }
+}
+
+.maplibregl-popup-content { @apply rounded-md text-sm shadow-md; }

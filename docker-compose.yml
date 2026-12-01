@@ -1,0 +1,49 @@
+# Local stack. Secrets come from .env (copy .env.example). Nothing secret is committed or baked into images.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: recypher
+      POSTGRES_USER: recypher
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U recypher"]
+      interval: 5s
+      retries: 10
+
+  # OSRM needs a pre-processed road graph. One-time prep (southern India extract from Geofabrik):
+  #   mkdir -p osrm && cd osrm && curl -LO https://download.geofabrik.de/asia/india/southern-zone-latest.osm.pbf
+  #   docker run --rm -t -v "$PWD:/data" osrm/osrm-backend osrm-extract -p /opt/car.lua /data/southern-zone-latest.osm.pbf
+  #   docker run --rm -t -v "$PWD:/data" osrm/osrm-backend osrm-partition /data/southern-zone-latest.osrm
+  #   docker run --rm -t -v "$PWD:/data" osrm/osrm-backend osrm-customize /data/southern-zone-latest.osrm
+  osrm:
+    image: osrm/osrm-backend:latest
+    command: osrm-routed --algorithm mld /data/southern-zone-latest.osrm
+    volumes: ["./osrm:/data:ro"]
+    ports: ["127.0.0.1:5000:5000"]
+    profiles: ["routing"]
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      RECYPHER_DATABASE_URL: postgresql://recypher:${POSTGRES_PASSWORD}@db:5432/recypher
+      RECYPHER_OSRM_URL: ${RECYPHER_OSRM_URL:-http://osrm:5000}
+    depends_on:
+      db: { condition: service_healthy }
+    command: sh -c "python -m app.cli migrate && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [uploads:/var/lib/recypher/uploads]
+
+  web:
+    build: ./frontend
+    environment:
+      BACKEND_INTERNAL_URL: http://api:8000
+    depends_on: [api]
+    ports: ["127.0.0.1:3000:3000"]
+
+volumes:
+  pgdata:
+  uploads:

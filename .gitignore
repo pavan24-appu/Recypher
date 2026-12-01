@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+osrm/
+__pycache__/
+node_modules/
+.next/
